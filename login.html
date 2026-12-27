@@ -1,0 +1,13 @@
+<!doctype html><html lang="kk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ИСЕКАЙ — кіру</title>
+<body style="background:#000;color:#fff;font-family:sans-serif;text-align:center;padding:60px 20px">
+<h1>ИСЕКАЙ</h1><p id="m">Қолданбаға кіру</p>
+<button id="b" style="font-size:18px;padding:14px 22px">Google арқылы кіру</button>
+<a id="a" hidden style="color:#000;background:#fff;padding:14px 22px;display:inline-block">Қолданбаға оралу</a>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script>
+firebase.initializeApp({ apiKey:"AIzaSyAIBzRMEIVjuKSUSrZ4Qmci9BAdGwfvIUY", authDomain:"isekai-anime-77799.firebaseapp.com", projectId:"isekai-anime-77799", appId:"1:985549723842:web:7920af593bdc54b178435b" });
+const s=new URLSearchParams(location.search).get('s')||'';
+b.onclick=async()=>{try{const r=await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+a.href='intent://login?s='+encodeURIComponent(s)+'&t='+encodeURIComponent(r.credential.idToken)+'#Intent;scheme=isekai;package=kz.isekai.app;end';
+b.hidden=true;a.hidden=false;m.textContent='Дайын. Төмендегі батырманы басыңыз.';}catch(e){m.textContent='Қате: '+(e.code||e.message)}};
+</script></body></html>
