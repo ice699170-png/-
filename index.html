@@ -753,7 +753,7 @@ nav.bottom a[aria-current="page"] svg{transform:scale(1.1)}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 // Optional Firebase config (leave blank to run 100% locally via localStorage + IndexedDB)
-const CONFIG = { apiKey:"", authDomain:"", projectId:"", appId:"" };
+const CONFIG = { apiKey:"AIzaSyAIBzRMEIVjuKSUSrZ4Qmci9BAdGwfvIUY", authDomain:"isekai-anime-77799.firebaseapp.com", projectId:"isekai-anime-77799", appId:"1:985549723842:web:7920af593bdc54b178435b" };
 const DEFAULT_TG = "https://t.me/jaiganaanime";
 const DEFAULT_ADMIN = "https://t.me/ABSGUPKABOB";
 const PIN_HASH = "5bcf98cb6e2cedece962a4dbfbbf92ad9eb0fa5c4eee89e7df57abc18f3e0278";
@@ -1221,7 +1221,7 @@ const K = {
   watched:"isekai_v3_watched"
 };
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast("Storage full — use a smaller file or link"); return false; } };
+const save = (k, v) => { window.cloudSave?.(k, v); if (window.CLOUD && [K.chat,K.posts,K.dm,K.users,K.me,K.vip,K.receipts,K.requests].includes(k)) return true; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast("Storage full — use a smaller file or link"); return false; } };
 
 // IndexedDB for uploaded local MP4/WebM video files
 const idbOpen = () => new Promise((ok, no) => {
@@ -1357,6 +1357,14 @@ function normalizeVideoUrl(raw) {
   }
   // Generic embed iframe URL
   return { kind:"iframe", url:s };
+}
+// Видеоны жүктеп алуды қиындату
+function protectVideo(v) {
+  v.setAttribute("controlsList", "nodownload noremoteplayback");
+  v.setAttribute("disablePictureInPicture", "");
+  v.setAttribute("disableRemotePlayback", "");
+  v.addEventListener("contextmenu", e => e.preventDefault());
+  return v;
 }
 function clearTimersAndUrls() {
   timers.forEach(id => clearInterval(id));
@@ -1875,6 +1883,7 @@ function adminAnimePane() {
     className:"card stack",
     onsubmit: async e => {
       e.preventDefault();
+      if (window.CLOUD && firstVidFile.files[0]) { toast("Онлайн режимде видеоны сілтемемен қосыңыз (YouTube / Google Drive)"); return; }
       let img = ASSETS.banners.genre_isekai;
       if (posterFile.files[0]) try { img = await shrinkImg(posterFile.files[0], 540); } catch {}
       const id = "an_" + Date.now();
@@ -1969,7 +1978,8 @@ function openAddVideoModal(it) {
       className:"stack",
       onsubmit: async e => {
         e.preventDefault();
-        it.videos = it.videos || [];
+        if (window.CLOUD && fileIn.files[0]) { toast("Онлайн режимде видеоны сілтемемен қосыңыз (YouTube / Google Drive)"); return; }
+      it.videos = it.videos || [];
         if (fileIn.files[0]) {
           const vidId = "vid_" + Date.now();
           await idbPutVideo(vidId, fileIn.files[0]);
@@ -2360,10 +2370,10 @@ const VIEWS = {
         if (!blob) { playerBox.replaceChildren(el("div", { className:"player-empty" }, t("noVideoYet"))); return; }
         const objUrl = URL.createObjectURL(blob);
         activeObjUrls.push(objUrl);
-        playerBox.replaceChildren(el("video", { src:objUrl, controls:true, playsInline:true }));
+        playerBox.replaceChildren(protectVideo(el("video", { src:objUrl, controls:true, playsInline:true })));
       } else {
         const norm = normalizeVideoUrl(v.src);
-        if (norm.kind === "video") playerBox.replaceChildren(el("video", { src:norm.url, controls:true, playsInline:true }));
+        if (norm.kind === "video") playerBox.replaceChildren(protectVideo(el("video", { src:norm.url, controls:true, playsInline:true })));
         else playerBox.replaceChildren(el("iframe", { src:norm.url, allowfullscreen:true, allow:"autoplay; fullscreen; encrypted-media" }));
       }
       [...epGrid.children].forEach((b, i) => {
@@ -2792,6 +2802,7 @@ function requestPage(kind, titleText) {
       className:"card stack",
       onsubmit:e => {
         e.preventDefault(); if (!ta.value.trim()) return;
+        if (window.CLOUD && !uidNow()) return openAuthModal();
         const sender = uidNow() || "anon";
         REQUESTS.unshift({ id:"rq_" + Date.now(), kind, uid:sender, text:ta.value.trim(), at:Date.now() });
         save(K.requests, REQUESTS); ta.value = "";
@@ -2971,7 +2982,7 @@ const sha=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new T
 const month=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 function promo(){const i=inp('Промокод'),o=el('p',{role:'status'});const room=el('a',{className:'btn',href:'#feed',hidden:load('ik_room','')!==month()},'🔓 Жабық арнаға кіру');
 const list=el('pre',{style:'white-space:pre-wrap'}),pw=inp('Админ паролі');pw.type='password';
-return card('🎁 Жабық арна промокоды',i,btn('Ашу',async()=>{if(await sha(i.value.trim().toUpperCase())===H[month()]){save('ik_room',month());const id=uidNow();if(id){VIPMAP[id]={at:Date.now()};save(K.vip,VIPMAP);room.hidden=false;o.textContent='V.I.P ашылды'}else o.textContent='Алдымен тіркеліңіз'}else o.textContent='Код қате'}),o,room,
+return card('🎁 Жабық арна промокоды',i,btn('Ашу',async()=>{if(await sha(i.value.trim().toUpperCase())===H[month()]){save('ik_room',month());const id=uidNow();if(id){VIPMAP[id]={at:Date.now()};save(K.vip,VIPMAP);room.hidden=false;o.textContent=window.CLOUD?'Код дұрыс. V.I.P-ті админ қосады':'V.I.P ашылды'}else o.textContent='Алдымен тіркеліңіз'}else o.textContent='Код қате'}),o,room,
 el('details',{},el('summary',{},'Админ: 2 жылдық кодтар'),pw,btn('Көрсету',async()=>{if(await sha(pw.value)!==PIN_HASH)return list.textContent='Пароль қате';const L=[];for(const m in H)L.push(m+'  '+(await sha(pw.value+m)).slice(0,10).toUpperCase());list.textContent=L.join('\n')}),list))}
 function tools(){const clock=out(),tick=()=>clock.textContent=new Date().toLocaleTimeString('kk-KZ');tick();const t=setInterval(()=>clock.isConnected?tick():clearInterval(t),1000);
 const i=inp('Мысалы: (12+3)*4'),o=out();return[card('🕒 Сағат',clock),card('🧮 Калькулятор',i,btn('Есептеу',()=>{try{if(!/^[\d\s+\-*/().%]+$/.test(i.value))throw 0;const v=Function('return '+i.value)();o.textContent=Number.isFinite(v)?+v.toFixed(8):'Қате'}catch{o.textContent='Қате'}}),o)]}
@@ -3016,6 +3027,286 @@ function sendForm(f,e){e.preventDefault();if(f.reportValidity())f.onsubmit({prev
 document.addEventListener('click',e=>{const b=e.target.closest('button'),f=b&&b.form;if(f&&b.type==='submit'&&f.onsubmit)sendForm(f,e)});
 document.addEventListener('keydown',e=>{const f=e.target.form;if(e.key==='Enter'&&e.target.tagName==='INPUT'&&f?.onsubmit)sendForm(f,e)});
 {const old=VIEWS.fun;VIEWS.fun=a=>[el('button',{type:'button',className:'btn primary block',onclick:()=>openAuthModal()},ME?'👤 '+ME.nick+' (жаңа аккаунт)':'📝 Аккаунт тіркеу'),el('a',{className:'btn block',href:'#panel'},'🛠 Админ панелі'),...old(a)];if(location.hash==='#fun')render('fun')}
+</script>
+<script>
+/* ===== ОНЛАЙН РЕЖИМ (Firebase). CONFIG толтырылғанда ғана іске қосылады ===== */
+(() => {
+if (!db || !auth) return;
+window.CLOUD = true;
+
+// Құрылғыдағы ескі жергілікті жазбалар онлайнға кетпеуі керек
+CHAT = []; POSTS = []; DMS = {}; USERS = {}; VIPMAP = {}; RECEIPTS = []; REQUESTS = []; ME = null;
+Object.values(I18N).forEach(d => d.localMode = "Онлайн режим");
+
+let isAdmin = false, seeded = false, offs = [];
+const fail = e => { console.warn(e); toast("Қате: " + (e.code || e.message)); };
+const clone = x => JSON.parse(JSON.stringify(x));
+
+/* ---- Үлкен дайын суреттерді базаға қайта жазбаймыз ---- */
+const refs = [];
+for (const g of ["posters", "banners"]) for (const k in ASSETS[g]) refs.push([`asset:${g}.${k}`, ASSETS[g][k]]);
+const pack = o => JSON.stringify(o, (_, v) => (typeof v === "string" && v.length > 1000 && refs.find(r => r[1] === v)?.[0]) || v);
+const unpack = s => JSON.parse(s, (_, v) => (typeof v === "string" && v.startsWith("asset:") && refs.find(r => r[0] === v)?.[1]) || v);
+
+/* ---- Ашық контент: бәрі көреді, тек админ өзгертеді ---- */
+const CONTENT = {
+  [K.anime]:   ["anime",   () => ANIME,   v => ANIME = v],
+  [K.news]:    ["news",    () => NEWS,    v => NEWS = v],
+  [K.studios]: ["studios", () => STUDIOS, v => STUDIOS = v],
+  [K.donors]:  ["donors",  () => DONORS,  v => DONORS = v],
+  [K.manga]:   ["manga",   () => MANGA,   v => MANGA = v]
+};
+const known = {};           // коллекция -> Map(id -> {j, ord})
+const raw = {};             // соңғы келген контент
+
+function applyContent(key) {
+  const [col, , set] = CONTENT[key];
+  if (!seeded || !known[col]) return;
+  set([...known[col].values()].sort((a, b) => a.ord - b.ord).map(x => unpack(x.j)));
+  refresh();
+}
+Object.entries(CONTENT).forEach(([key, [col]]) => {
+  db.collection(col).onSnapshot(s => {
+    known[col] = new Map(s.docs.map(d => [d.id, d.data()]));
+    applyContent(key);
+  }, fail);
+});
+db.doc("config/main").onSnapshot(d => {
+  if (!d.exists) return;
+  seeded = true;
+  CFG = { ...DEFAULT_CONFIG, ...d.data() };
+  Object.keys(CONTENT).forEach(applyContent);
+  refresh();
+}, fail);
+
+function writeContent(key, list) {
+  const [col] = CONTENT[key];
+  const old = known[col] || (known[col] = new Map());
+  const ords = [...old.values()].map(x => x.ord);
+  let lo = Math.min(0, ...ords), hi = Math.max(0, ...ords);
+  const ids = new Set();
+  list.forEach((item, i) => {
+    const id = String(item.id);
+    ids.add(id);
+    const j = pack(item), prev = old.get(id);
+    if (prev && prev.j === j) return;
+    if (j.length > 900000) return toast("Сурет тым үлкен, сақталмады");
+    const doc = { j, ord: prev ? prev.ord : (i === 0 && old.size ? --lo : ++hi) };
+    old.set(id, doc);
+    db.collection(col).doc(id).set(doc).catch(fail);
+  });
+  [...old.keys()].filter(id => !ids.has(id)).forEach(id => { old.delete(id); db.collection(col).doc(id).delete().catch(fail); });
+}
+
+// Админ алғаш кіргенде қазіргі контентті базаға көшіреді
+async function seed() {
+  const d = await db.doc("config/main").get({ source: "server" });
+  if (d.exists) return;
+  Object.entries(CONTENT).forEach(([key, [, get]]) => writeContent(key, get()));
+  await db.doc("config/main").set(clone(CFG));
+  toast("✅ Контент базаға көшірілді");
+}
+
+/* ---- Тіркелгендерге ғана ---- */
+const feeds = {};           // чат, пост, чек, сұраныс: id -> соңғы күйі
+function listen(col, query, apply) {
+  offs.push(query.onSnapshot(s => {
+    const items = s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.at - b.at);
+    feeds[col] = new Map(items.map(x => [x.id, clone(x)]));
+    apply(items);
+    refresh();
+  }, fail));
+}
+
+function start() {
+  offs.push(db.collection("users").onSnapshot(s => {
+    USERS = {};
+    s.docs.forEach(d => USERS[d.id] = { ...d.data(), id: d.id });
+    ME = USERS[uid] || null;
+    updateHeadAvatar(); refresh();
+  }, fail));
+  offs.push(db.collection("vip").onSnapshot(s => {
+    VIPMAP = {};
+    s.docs.forEach(d => VIPMAP[d.id] = d.data());
+    refresh();
+  }, fail));
+  listen("chat", db.collection("chat").orderBy("at").limitToLast(200), v => CHAT = v);
+  listen("posts", db.collection("posts").orderBy("at").limitToLast(100), v => POSTS = v.reverse());
+  listen("dms", db.collection("dms").where("members", "array-contains", uid), v => {
+    DMS = {};
+    v.forEach(m => (DMS[[...m.members].sort().join("_")] ||= []).push(m));
+  });
+  offs.push(db.doc("admins/" + uid).onSnapshot(d => {
+    if (!d.exists || isAdmin) return;
+    isAdmin = adminUnlocked = true;
+    seed().catch(fail);
+    listen("receipts", db.collection("receipts"), v => RECEIPTS = v.reverse());
+    listen("requests", db.collection("requests"), v => REQUESTS = v.reverse());
+    refresh();
+  }, fail));
+}
+
+auth.onAuthStateChanged(u => {
+  offs.forEach(f => f()); offs = [];
+  uid = u ? u.uid : null;
+  isAdmin = adminUnlocked = false;
+  CHAT = []; POSTS = []; DMS = {}; USERS = {}; VIPMAP = {}; RECEIPTS = []; REQUESTS = []; ME = null;
+  for (const k in feeds) delete feeds[k];
+  if (u) start();
+  updateHeadAvatar(); refresh();
+});
+
+function writeFeed(col, list, make) {
+  const old = feeds[col] || (feeds[col] = new Map());
+  list.filter(x => !old.has(x.id)).forEach(x => {
+    x.id = `${x.id || "d_" + Date.now()}_${uid}`;
+    if (old.has(x.id)) return;
+    old.set(x.id, clone(x));
+    const data = make(x); delete data.id;
+    db.collection(col).doc(x.id).set(data).catch(fail);
+  });
+  const ids = new Set(list.map(x => x.id));
+  [...old.keys()].filter(id => !ids.has(id)).forEach(id => { old.delete(id); db.collection(col).doc(id).delete().catch(fail); });
+}
+
+// Сайт save() шақырған сайын осында келеді
+window.cloudSave = (key, val) => {
+  if (!uid) return;
+  if (CONTENT[key]) { if (isAdmin) writeContent(key, val); return; }
+  if (key === K.cfg && isAdmin) db.doc("config/main").set(clone(val)).catch(fail);
+  if (key === K.chat) writeFeed("chat", val, x => x);
+  if (key === K.receipts) writeFeed("receipts", val, x => x);
+  if (key === K.requests) writeFeed("requests", val, x => x);
+  if (key === K.dm) Object.entries(val).forEach(([pair, msgs]) => msgs.filter(m => !m.id).forEach((m, i) => {
+    m.id = `dm_${Date.now()}_${i}_${uid}`;
+    db.collection("dms").doc(m.id).set({ uid, text: m.text, at: m.at, members: pair.split("_") }).catch(fail);
+  }));
+  if (key === K.posts) {
+    const F = firebase.firestore.FieldValue, old = feeds.posts || new Map();
+    val.forEach(p => {
+      const was = old.get(p.id);
+      if (!was) return;
+      const up = {};
+      for (const em in p.reacts || {}) { const d = p.reacts[em] - (was.reacts?.[em] || 0); if (d > 0) up[`reacts.${em}`] = F.increment(d); }
+      const added = (p.comments || []).slice((was.comments || []).length);
+      if (added.length) up.comments = F.arrayUnion(...added);
+      if (Object.keys(up).length) { old.set(p.id, clone(p)); db.collection("posts").doc(p.id).update(up).catch(fail); }
+    });
+    writeFeed("posts", val, x => x);
+  }
+  if (key === K.vip && isAdmin) {
+    const ref = db.collection("vip");
+    ref.get().then(s => {
+      s.docs.filter(d => !val[d.id]).forEach(d => ref.doc(d.id).delete().catch(fail));
+      Object.keys(val).filter(id => !s.docs.some(d => d.id === id)).forEach(id => ref.doc(id).set(val[id]).catch(fail));
+    }).catch(fail);
+  }
+};
+
+/* ---- Жаңа дерек келгенде бетті жаңарту (жазып жатқан мәтін сақталады) ---- */
+let timer;
+function refresh() {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    if (document.querySelector(".modal-back")) return;
+    const name = location.hash.slice(1) || "home";
+    const fields = () => [...$("#view").querySelectorAll("input:not([type=file]),textarea")];
+    if (["item", "riko", "games", "tools", "jack", "prof", "promo"].includes(current) || /^g\d/.test(current)) return;
+    if ([...$("#view").querySelectorAll("input[type=file]")].some(f => f.files.length)) return;
+    const before = fields(), vals = before.map(f => f.value), at = before.indexOf(document.activeElement), y = scrollY;
+    if (current === "panel" && before.some(f => f === document.activeElement)) return;
+    render(current, currentArg);
+    if (current !== "panel") fields().forEach((f, i) => { if (vals[i] !== undefined) f.value = vals[i]; });
+    if (at >= 0) fields()[at]?.focus();
+    scrollTo(0, y);
+  }, 150);
+}
+
+/* ---- Тіркелу / кіру ---- */
+openAuthModal = function (onDone) {
+  const editing = !!uid;
+  let register = true;
+  const back = el("div", { className:"modal-back", onclick:e => { if (e.target === back) back.remove(); } });
+  const email = el("input", { className:"inp", type:"email", placeholder:"Email", autocomplete:"email" });
+  const pass = el("input", { className:"inp", type:"password", placeholder:"Құпиясөз (кемінде 6 таңба)", autocomplete:"current-password" });
+  const nick = el("input", { className:"inp", placeholder:t("nickPh"), value:ME?.nick || "" });
+  const name = el("input", { className:"inp", placeholder:t("namePh"), value:ME?.name || "" });
+  const file = el("input", { className:"inp", type:"file", accept:"image/*" });
+  const note = el("p", { className:"mut small", role:"status" });
+  const login = el("div", { className:"stack" }, email, pass);
+  const prof = el("div", { className:"stack" }, nick, name, file);
+  const ok = el("button", { className:"btn primary block", type:"submit" }, "");
+  const swap = el("button", { className:"btn block", type:"button", onclick:() => { register = !register; draw(); } }, "");
+  const google = el("button", { className:"btn block", type:"button", onclick: async () => {
+    note.textContent = "";
+    try {
+      const u = (await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())).user;
+      const ref = db.doc("users/" + u.uid);
+      if (!(await ref.get()).exists) await ref.set({ nick:"user_" + u.uid.slice(0, 8), name:(u.displayName || "User").slice(0, 40), about:"", avatar:"" });
+      back.remove(); toast("✅ " + t("saved"));
+      if (onDone) onDone(u.uid); else refresh();
+    } catch (err) { note.textContent = "Қате: " + (err.code || err.message); }
+  } }, "🔵 Google арқылы кіру");
+  const draw = () => {
+    google.hidden = editing;
+    login.hidden = editing; prof.hidden = !editing && !register; swap.hidden = editing;
+    ok.textContent = editing ? t("saveBtn") : register ? "Тіркелу" : "Кіру";
+    swap.textContent = register ? "Аккаунтым бар — кіру" : "Жаңа аккаунт ашу";
+  };
+  draw();
+  const form = el("form", {
+    className:"stack",
+    onsubmit: async e => {
+      e.preventDefault();
+      if (ok.disabled) return;
+      note.textContent = "";
+      const needProfile = editing || register;
+      if (needProfile && (!/^[A-Za-z0-9_]{3,20}$/.test(nick.value.trim()) || !name.value.trim())) { note.textContent = "Ник: 3–20 латын әрпі/сан/_ . Атыңызды да жазыңыз."; return; }
+      ok.disabled = true;
+      try {
+        let id = uid;
+        if (!editing) id = (await auth[register ? "createUserWithEmailAndPassword" : "signInWithEmailAndPassword"](email.value.trim(), pass.value)).user.uid;
+        if (needProfile) {
+          let avatar = ME?.avatar || "";
+          if (file.files[0]) avatar = await shrinkImg(file.files[0], 240);
+          await db.doc("users/" + id).set({ nick:nick.value.trim(), name:name.value.trim().slice(0, 40), about:"", avatar });
+        }
+        back.remove(); toast("✅ " + t("saved"));
+        if (onDone) onDone(id); else refresh();
+      } catch (err) { note.textContent = "Қате: " + (err.code || err.message); }
+      ok.disabled = false;
+    }
+  }, google, login, prof, note, ok, swap);
+  back.append(el("div", { className:"modal-box", role:"dialog", "aria-modal":"true" },
+    el("div", { className:"modal-head" }, el("h2", {}, t("authBtn")), el("button", { className:"icon-btn", type:"button", onclick:() => back.remove() }, "✕")),
+    form));
+  document.body.append(back);
+};
+
+/* ---- Админ: құпиясөз емес, базадағы admins тізімі ---- */
+adminLoginView = () => [
+  el("h1", {}, "🔐 " + t("adminTitle")),
+  el("div", { className:"card stack" },
+    uid ? el("p", {}, "Бұл аккаунт админ емес. Firebase Console → Firestore → admins коллекциясына мына ID атты құжат қосыңыз:") : el("p", {}, "Алдымен аккаунтқа кіріңіз."),
+    uid ? el("code", { style:"word-break:break-all;user-select:all" }, uid) : el("button", { className:"btn primary block", type:"button", onclick:() => openAuthModal() }, t("authBtn")))
+];
+
+/* ---- Google батырмасы: бейін мен мәзір бетінде бірден көрінеді ---- */
+async function googleLogin() {
+  try {
+    const u = (await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())).user;
+    const ref = db.doc("users/" + u.uid);
+    if (!(await ref.get()).exists) await ref.set({ nick:"user_" + u.uid.slice(0, 8), name:(u.displayName || "User").slice(0, 40), about:"", avatar:"" });
+    toast("✅ " + t("saved"));
+  } catch (err) { toast("Қате: " + (err.code || err.message)); }
+}
+["me", "fun"].forEach(n => {
+  const old = VIEWS[n].bind(VIEWS);
+  VIEWS[n] = a => uid ? old(a) : [el("button", { className:"btn primary block", type:"button", style:"margin-bottom:12px", onclick:googleLogin }, "🔵 Google арқылы кіру"), ...[].concat(old(a))];
+});
+
+refresh();
+})();
 </script>
 </body>
 </html>
